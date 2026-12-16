@@ -67,6 +67,12 @@ main{padding-block:14px 60px}
 .item[aria-checked=true] .box{background:var(--ok);border-color:var(--ok)}
 .item[aria-checked=true] .tx{color:var(--sub);text-decoration:line-through;text-decoration-thickness:1px}
 .subl{margin:6px 0 0;padding-left:20px}.subl li{margin:3px 0}
+.grp{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.grp[aria-checked=true]{border-color:var(--ok);background:var(--okbg)}
+.grp .gh{display:flex;gap:12px;align-items:center;font-weight:700;margin-bottom:4px}
+.grp .gh .box{flex:none;width:30px;height:30px;border:3px solid var(--sub);border-radius:7px;display:grid;place-items:center;font:900 20px/1 var(--fb);color:#fff}
+.grp[aria-checked=true] .gh .box{background:var(--ok);border-color:var(--ok)}
+.item.subi{margin:6px 0 0 20px;width:calc(100% - 20px);min-height:50px;padding:10px;background:var(--bg)}
 .item.miss{border-color:#c62828;box-shadow:0 0 0 2px #c62828}
 .warnbox{border:3px solid #c62828;background:light-dark(#fdecea,#2a1214);border-radius:10px;padding:12px 14px;margin:14px 0;font-weight:900;font-size:17px;line-height:1.35}
 .err{color:#c62828;font-weight:700;min-height:1.4em;margin-top:8px}
@@ -94,7 +100,7 @@ main{padding-block:14px 60px}
 <button class="btn" type="submit" id="pinBtn"></button><div class="bad" id="pinBad" aria-live="polite"></div></form></main>
 <main class="wrap" id="pickView" hidden><div class="pick"><p id="pickP" class="hint"></p><button class="btn" id="goOpen" type="button"></button><button class="btn" id="goClose" type="button"></button></div></main>
 <main class="wrap" id="listView" hidden><div class="cl" id="cl"></div></main>
-<p class="hint ver-note" style="text-align:center;margin:0 0 20px">Updated Dec 15, 2026 · 7:00 pm</p>
+<p class="hint ver-note" style="text-align:center;margin:0 0 20px">Updated Dec 15, 2026 · 7:05 pm</p>
 <main class="wrap" id="doneView" hidden><div class="done"><div class="big" aria-hidden="true">✓</div><h2 id="doneH"></h2><p id="doneP"></p><button class="btn" id="doneBack" type="button"></button></div></main>
 <style>
 :root{--fd:"Montserrat",system-ui,sans-serif;--fb:"Montserrat",system-ui,sans-serif;--lime:#c5d72f;--teal:#3cc0c5;--mag:#e2007a;--org:#f7941d}
@@ -195,7 +201,9 @@ function openList(l){
   history.replaceState(null,"",location.pathname+"?list="+l+(wantStore?"&s="+wantStore:""));
   show("listView");drawList();
 }
-function allItems(){return LISTS[list].flatMap(s=>s.items)}
+function formItems(){return LISTS[list].flatMap(s=>s.items)}
+function allItems(){return formItems().flatMap(i=>i["sub_en"]?i["sub_en"].map((x,n)=>({k:i.k+"__"+n})):[i])}
+function subsDone(i){return i["sub_en"].every((x,n)=>checks.has(i.k+"__"+n))}
 function drawList(){
   const secs=LISTS[list];
   let h=`<button class="btn ghost back" type="button" id="toPick">${esc(t("home"))}</button><h2>${esc(t(list==="open"?"openingT":"closingT"))}</h2><p class="hint">${esc(t("tap"))}</p>`;
@@ -204,7 +212,11 @@ function drawList(){
   h+=`<div class="prog"><div class="bar"><i id="barI"></i></div><div class="pt" id="pt"></div></div>`;
   for(const s of secs){
     h+=`<h3 class="sec">${esc(s[lang])}</h3>`;
-    for(const it of s.items){const on=checks.has(it.k);h+=`<button type="button" class="item" role="checkbox" aria-checked="${on}" data-k="${it.k}"><span class="box">${on?"✓":""}</span><span class="tx">${esc(it[lang])}${it["sub_"+lang]?`<ul class="subl">${it["sub_"+lang].map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</span></button>`}
+    for(const it of s.items){
+      if(it["sub_en"]){const all=subsDone(it);h+=`<div class="grp" data-g="${it.k}" aria-checked="${all}"><div class="gh"><span class="box">${all?"✓":""}</span><span class="tx">${esc(it[lang])}</span></div>`;
+        it["sub_"+lang].forEach((x,n)=>{const k=it.k+"__"+n,on=checks.has(k);h+=`<button type="button" class="item subi" role="checkbox" aria-checked="${on}" data-k="${k}"><span class="box">${on?"✓":""}</span><span class="tx">${esc(x)}</span></button>`});
+        h+=`</div>`;continue}
+      const on=checks.has(it.k);h+=`<button type="button" class="item" role="checkbox" aria-checked="${on}" data-k="${it.k}"><span class="box">${on?"✓":""}</span><span class="tx">${esc(it[lang])}</span></button>`}
   }
   h+=`<div class="field"><label for="notes">${esc(t("notes"))}</label><textarea id="notes">${esc(store.get(skey()+"_notes")||"")}</textarea></div>`;
   h+=`<div class="submitrow"><button class="btn" id="sub" type="button">${esc(t("submit"))}</button><div class="err" id="err" aria-live="polite"></div></div>`;
@@ -215,6 +227,7 @@ function drawList(){
   for(const b of $("cl").querySelectorAll(".item"))b.onclick=()=>{
     const k=b.dataset.k;if(checks.has(k))checks.delete(k);else checks.add(k);
     const on=checks.has(k);b.setAttribute("aria-checked",on);b.querySelector(".box").textContent=on?"✓":"";b.classList.remove("miss");
+    for(const g of $("cl").querySelectorAll(".grp")){const it=formItems().find(i=>i.k===g.dataset.g),all=subsDone(it);g.setAttribute("aria-checked",all);g.querySelector(".gh .box").textContent=all?"✓":""}
     store.set(skey(),JSON.stringify([...checks]));prog();
   };
   $("sub").onclick=submit;prog();
@@ -230,7 +243,7 @@ async function submit(){
   const name=$("nm").value.trim();if(!name){$("err").textContent=t("needName");$("nm").focus();return}
   const body=new URLSearchParams();body.set("name",name);
   if(STORES.length>1)body.set("location",STORES.find(s=>s.id===loc).name);
-  for(const i of all)body.set(i.k,i.v);
+  for(const i of formItems())body.set(i.k,i.v);
   const notes=$("notes").value.trim();body.set("notes",(notes?notes+"\n":"")+(lang==="es"?"(Enviado en español)":"")||"");
   if(!body.get("notes"))body.delete("notes");
   let idem=store.get(skey()+"_idem");if(!idem){idem="chk"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);store.set(skey()+"_idem",idem)}
