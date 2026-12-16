@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Revel Kitchen Checklists</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE kitchen work tool, read on a phone or tablet propped at the prep station
+   IDEA the laminated recipe card on the wall, but one that does the batch math
+   COLOUR white ground, near-black ink, one store accent (same family as the inventory sites)
+   TYPE var(--fb) Condensed 800 + var(--fb); LAYOUT sticky header, card list, recipe view with a scale bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--sub:light-dark(#5f5f5f,#a9a9a9);--line:light-dark(#e3e3e3,#2c2c2c);--card:light-dark(#fafafa,#1b1b1b);--acc:light-dark(#d1006f,#ff5aa8);--accbg:light-dark(#fde6f1,#3a1027);--ok:light-dark(#1f8a4c,#4cc27f);--okbg:light-dark(#eef8f1,#15261c);--warn:light-dark(#9a4f00,#ffb35c);--warnbg:light-dark(#fff4e5,#2a1f10);--field:light-dark(#fff,#101010)}
+
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--fb),system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(4vw,14px,env(safe-area-inset-left,0px));padding-right:max(4vw,14px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{border:0;border-radius:10px;background:var(--acc);color:#fff;font:800 19px var(--fd);padding:10px 18px;min-height:46px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.hint{font-size:14px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font:800 clamp(28px,6vw,40px)/1 var(--fd);margin:0}h1 span{color:var(--acc)}
+.lang{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:38px;font:700 14px var(--fb);cursor:pointer}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tools input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--field);font-size:16px;min-height:44px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;min-height:40px}
+.chip b{font-weight:500;opacity:.7;margin-left:4px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+main{padding-block:14px 60px}
+.sec{margin:20px 0 8px;font:800 26px/1 var(--fd);display:flex;align-items:baseline;gap:10px}
+.sec small{font:500 15px var(--fb);color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.rc{display:grid;gap:2px;text-align:left;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:11px 12px;cursor:pointer;min-height:64px}
+.rc:hover{border-color:var(--acc)}
+.rc .nm{font:800 21px/1.1 var(--fd)}
+.rc .ds{font-size:14px;color:var(--sub)}
+.empty{color:var(--sub);padding:20px 0}
+
+
+.who{font-size:14px;color:var(--sub);margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who b{color:var(--ink)}
+.linkbtn{border:0;background:none;color:var(--acc);font:700 14px var(--fb);cursor:pointer;padding:4px 0;text-decoration:underline}
+.pick{display:grid;gap:14px;max-width:640px;margin:26px auto}
+.pick .btn{min-height:84px;font-size:24px}
+.pick p{margin:0}
+.cl{max-width:760px;margin:0 auto}
+.cl h2{font:800 clamp(28px,7vw,40px)/1.05 var(--fd);margin:16px 0 6px}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{font-weight:700}
+.field input,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--field);font:16px var(--fb);min-height:46px;width:100%}
+.field textarea{min-height:90px}
+.prog{position:sticky;top:var(--hh,0px);z-index:3;background:var(--bg);padding:10px 0}
+.bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.pt{font-weight:700;font-size:15px;margin-top:6px}
+.item{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:pointer;font:16px/1.35 var(--fb);color:var(--ink);min-height:58px}
+.item .box{flex:none;width:30px;height:30px;border:3px solid var(--sub);border-radius:7px;display:grid;place-items:center;font:900 20px/1 var(--fb);color:#fff;margin-top:-2px}
+.item[aria-checked=true]{background:var(--okbg);border-color:var(--ok)}
+.item[aria-checked=true] .box{background:var(--ok);border-color:var(--ok)}
+.item[aria-checked=true] .tx{color:var(--sub);text-decoration:line-through;text-decoration-thickness:1px}
+.item.miss{border-color:#c62828;box-shadow:0 0 0 2px #c62828}
+.warnbox{border:3px solid #c62828;background:light-dark(#fdecea,#2a1214);border-radius:10px;padding:12px 14px;margin:14px 0;font-weight:900;font-size:17px;line-height:1.35}
+.err{color:#c62828;font-weight:700;min-height:1.4em;margin-top:8px}
+.done{text-align:center;max-width:520px;margin:10vh auto;display:grid;gap:14px}
+.done .big{font-size:64px;line-height:1}
+.done h2{font:800 32px/1.1 var(--fd);margin:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.submitrow{margin:18px 0 40px;display:grid;gap:8px}
+.submitrow .btn{min-height:58px;font-size:20px}
+</style>
+</head><body>
+<header class="wrap" id="hdr"><div class="band" aria-hidden="true"></div>
+  <div class="top"><h1><span class="logo">REVEL<i>KITCHEN</i></span><span class="sub">Checklists</span></h1><button class="lang" id="langBtn" type="button">Español</button></div>
+  <div class="who" id="who" hidden></div>
+</header>
+<style>
+.lock{max-width:420px;margin:8vh auto;text-align:center;display:grid;gap:14px}
+.lock h2{font:800 30px/1.1 var(--fd);margin:0}
+.lock input{font:800 34px var(--fd);text-align:center;letter-spacing:.2em;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--field);width:100%}
+.lock .bad{color:#c62828;font-weight:700;min-height:1.4em}
+</style>
+<main class="wrap" id="lockView" hidden><form class="lock" id="lockForm"><h2 id="lockH"></h2>
+<p class="hint" id="lockP"></p>
+<input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-labelledby="lockH">
+<button class="btn" type="submit" id="pinBtn"></button><div class="bad" id="pinBad" aria-live="polite"></div></form></main>
+<main class="wrap" id="pickView" hidden><div class="pick"><p id="pickP" class="hint"></p><button class="btn" id="goOpen" type="button"></button><button class="btn" id="goClose" type="button"></button></div></main>
+<main class="wrap" id="listView" hidden><div class="cl" id="cl"></div></main>
+<main class="wrap" id="doneView" hidden><div class="done"><div class="big" aria-hidden="true">✓</div><h2 id="doneH"></h2><p id="doneP"></p><button class="btn" id="doneBack" type="button"></button></div></main>
+<style>
+:root{--fd:"Montserrat",system-ui,sans-serif;--fb:"Montserrat",system-ui,sans-serif;--lime:#c5d72f;--teal:#3cc0c5;--mag:#e2007a;--org:#f7941d}
+header{padding-top:calc(22px + env(safe-area-inset-top,0px))}
+.band{position:absolute;top:0;left:0;right:0;height:12px;background:linear-gradient(105deg,var(--lime) 0 28%,var(--teal) 28% 52%,var(--mag) 52% 76%,var(--org) 76%)}
+h1{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.logo{font:italic 900 clamp(32px,8vw,46px)/.9 var(--fd);letter-spacing:.12em;color:var(--ink);display:inline-grid}
+.logo i{font:normal 800 clamp(9px,2vw,12px)/1 var(--fd);letter-spacing:.42em;color:var(--org);justify-self:end;margin-top:5px}
+.sub{font:800 13px/1 var(--fd);letter-spacing:.24em;text-transform:uppercase;background:var(--mag);color:#fff;padding:6px 10px 6px 12px;margin-bottom:4px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.lang{font-family:var(--fb);font-weight:700}
+.chip{font-weight:700}.chip[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff}
+.sec{display:flex;width:max-content;max-width:100%;flex-wrap:wrap;font:900 clamp(17px,4vw,21px)/1.1 var(--fd);letter-spacing:.16em;text-transform:uppercase;padding:9px 34px 9px 14px;color:#141414;background:var(--c,var(--lime));clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);margin-top:26px}
+.sec small{font:700 12px var(--fb);letter-spacing:.06em;color:#141414;opacity:.75;text-transform:none}
+.sec:nth-of-type(4n+2){--c:var(--teal)}.sec:nth-of-type(4n+3){--c:var(--mag);color:#fff}.sec:nth-of-type(4n+3) small{color:#fff}.sec:nth-of-type(4n){--c:var(--org)}
+.rc{border-left:6px solid var(--c,var(--lime));border-radius:6px}
+.sec:nth-of-type(4n+2)+.grid{--c:var(--teal)}.sec:nth-of-type(4n+3)+.grid{--c:var(--mag)}.sec:nth-of-type(4n)+.grid{--c:var(--org)}
+.rc .nm{font:800 16px/1.2 var(--fd);text-transform:uppercase;letter-spacing:.05em}
+.rc:hover{border-color:var(--c,var(--lime))}
+.btn{font:800 15px var(--fd);letter-spacing:.08em;text-transform:uppercase;border-radius:6px}
+.btn.ghost{font-size:14px}
+.rv h2{font:900 clamp(26px,6.5vw,40px)/1.05 var(--fd);text-transform:uppercase;letter-spacing:.05em}
+.tag{background:var(--lime);color:#141414;border-radius:4px;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.scale{border-color:var(--mag);border-radius:8px;box-shadow:6px 6px 0 var(--teal)}
+.big{font:900 32px/1 var(--fd)}.pre{font:800 17px var(--fd);border-radius:6px}.pre[aria-pressed=true]{background:var(--mag);border-color:var(--mag)}
+.num{font:700 18px var(--fd)}
+.rv h3{font:900 18px/1 var(--fd);text-transform:uppercase;letter-spacing:.14em}
+.ing .amt{font:800 19px/1.15 var(--fd)}.ing{border-radius:6px}
+.steps li::before{background:var(--teal);color:#141414;font:900 17px/34px var(--fd)}
+.lock h2{font:900 22px/1.2 var(--fd);text-transform:uppercase;letter-spacing:.12em}
+.lock input{font:800 30px var(--fd);border-color:var(--teal);border-radius:8px}
+
+.item{border-radius:6px}
+</style>
+<script>
+const CFG={"key": "rkchk_", "rkey": "rkrec_", "closeWarn": true};
+const STORES=[{"id": "brentwood", "name": "Brentwood", "h": "b6adc05cb2e7a552b3490dc75561c4507959478e5b316df6de2294e1436ad92f"}, {"id": "maplewood", "name": "Maplewood", "h": "5d3463a6e8c6d38a946b40512fc56470e0134e23205a74d6a03c600b2a1fb327"}, {"id": "kirkwood", "name": "Kirkwood", "h": "2bc118ca55715ff2c5de4c6e1faac764ee924cfd325761a9d30b0629506e241e"}];
+const FORMS={"open": "https://carlyassistant.com/form/txBNujhWyqV1FcVAmbsiIkzBdDlyaEHK0Xr1882wtp8", "close": "https://carlyassistant.com/form/w7QAyvyBG_RQhRZBpdOqNGmXvJ6qFnGO8FlIgWAlWkg"};
+const LISTS={"open": [{"en": "Smoothie & drinks", "es": "Smoothies y bebidas", "items": [{"k": "o_smoothie", "en": "Set up the smoothie station: lids off fruit and yogurt (lids to dish), ingredients and utensils in order, scoop jars filled with sanitizer", "es": "Prepara la estación de smoothies: quita las tapas de la fruta y el yogur (tapas a lavar), ingredientes y utensilios en orden, frascos de cucharas con desinfectante", "v": "Done"}, {"k": "o_bainmarie", "en": "Bain-marie is clean, water is filled to the water line, and it's turned on", "es": "El baño maría está limpio, con agua hasta la línea, y encendido", "v": "Done"}, {"k": "o_smoothie_stock", "en": "Check and fill all smoothie ingredients (milks, kale, yogurt, frozen fruit, powders, peanuts)", "es": "Revisa y llena todos los ingredientes de smoothies (leches, kale, yogur, fruta congelada, polvos, cacahuates)", "v": "Done"}, {"k": "o_cups", "en": "Cups, lids, straws and drink carriers stocked", "es": "Vasos, tapas, popotes y portavasos surtidos", "v": "Done"}]}, {"en": "Expo", "es": "Expo", "items": [{"k": "o_expo_on", "en": "Expo heat lamp on; log in to the Toast kitchen KDS", "es": "Lámpara de calor de expo encendida; inicia sesión en el KDS de cocina de Toast", "v": "Done"}, {"k": "o_future_orders", "en": "Go through all checks in Toast for upcoming big orders; print them and give them to the kitchen", "es": "Revisa todos los cheques en Toast para ver pedidos grandes próximos; imprímelos y dáselos a la cocina", "v": "Done"}, {"k": "o_expo_stock", "en": "Expo stocked: stamped bags, to-go boxes (all sizes), stickers/labels, forks, knives, napkins, receipt paper", "es": "Expo surtido: bolsas selladas, cajas para llevar (todos los tamaños), etiquetas, tenedores, cuchillos, servilletas, papel de recibos", "v": "Done"}, {"k": "o_sauces", "en": "Sauces filled and backed up; ketchup stocked", "es": "Salsas llenas y con respaldo; cátsup surtida", "v": "Done"}]}, {"en": "Water, refreshers & grab and go", "es": "Agua, refrescantes y grab & go", "items": [{"k": "o_water", "en": "Water station: water tray empty, machine clean, and all cups, lids, straws and condiments filled", "es": "Estación de agua: bandeja vacía, máquina limpia, y vasos, tapas, popotes y condimentos llenos", "v": "Done"}, {"k": "o_refresher", "en": "Set up the refresher and dirty soda section: every bottle has a pump and is filled, and all condiments are ready", "es": "Prepara la sección de refrescantes y dirty sodas: cada botella tiene bomba y está llena, y todos los condimentos están listos", "v": "Done"}, {"k": "o_gng_open", "en": "Grab & go cooler lights on; everything stocked and neatly organized", "es": "Luces del refrigerador grab & go encendidas; todo surtido y bien organizado", "v": "Done"}, {"k": "o_gng_dates", "en": "Check dates on all grab & go items, pull anything old, tell the kitchen what's out or low", "es": "Revisa las fechas de todo el grab & go, quita lo viejo, avisa a la cocina lo que falta o está bajo", "v": "Done"}]}, {"en": "Dining room & finish", "es": "Comedor y final", "items": [{"k": "o_dining", "en": "All tables wiped with napkin dispensers on them; floor around the tables cleaned", "es": "Todas las mesas limpias con servilleteros; piso alrededor de las mesas limpio", "v": "Done"}, {"k": "o_patio", "en": "Patio (during patio season): chairs set up, swept, tables and benches wiped, umbrellas open, napkin dispensers out", "es": "Patio (en temporada de patio): sillas puestas, barrido, mesas y bancas limpias, sombrillas abiertas, servilleteros afuera", "v": "Done"}, {"k": "o_clean", "en": "Trash picked up, floor spot-swept, all surfaces wiped", "es": "Basura recogida, piso barrido, todas las superficies limpias", "v": "Done"}, {"k": "o_music", "en": "Music on", "es": "Música encendida", "v": "Done"}, {"k": "o_screens", "en": "All menu screens on and showing the right menus", "es": "Todas las pantallas de menú encendidas y mostrando los menús correctos", "v": "Done"}]}], "close": [{"en": "Smoothie & juice", "es": "Smoothies y jugos", "items": [{"k": "c_smoothie_clean", "en": "Smoothie station: fridges and freezer wiped inside and out; sink wiped and cleaned; fruit 1/3 pans covered", "es": "Estación de smoothies: refrigeradores y congelador limpios por dentro y por fuera; fregadero limpio; pans de 1/3 de fruta tapados", "v": "Done"}, {"k": "c_smoothie_dish", "en": "Blenders, jars, cutting board/knife and scoops sent to dish; fruit and yogurt lidded", "es": "Licuadoras, frascos, tabla/cuchillo y cucharas a lavar; fruta y yogur con tapa", "v": "Done"}, {"k": "c_smoothie_stock", "en": "Fruit, almond and coconut milk, kale, yogurt, cups, lids, straws, peanuts and powders all full and stocked", "es": "Fruta, leche de almendra y de coco, kale, yogur, vasos, tapas, popotes, cacahuates y polvos todo lleno y surtido", "v": "Done"}, {"k": "c_juice", "en": "Check dates on all cold-pressed juices; add anything that needs to be made to tomorrow's prep list", "es": "Revisa las fechas de todos los jugos prensados en frío; agrega lo que haya que hacer a la lista de prep de mañana", "v": "Done"}]}, {"en": "Water station & expo", "es": "Estación de agua y expo", "items": [{"k": "c_water", "en": "Water station wiped and drip tray emptied; straws, cups, lids and boxes stocked", "es": "Estación de agua limpia y bandeja de goteo vacía; popotes, vasos, tapas y cajas surtidos", "v": "Done"}, {"k": "c_expo_off", "en": "Expo heat lamp OFF; sauces put away", "es": "Lámpara de calor de expo APAGADA; salsas guardadas", "v": "Done"}, {"k": "c_expo_stock", "en": "Expo wiped down; all to-go items fully stocked: containers in every size (8, 16, 24, 32 oz) with lids, bags, to-go utensils, labels", "es": "Expo limpio; todo lo de llevar surtido: contenedores de todos los tamaños (8, 16, 24, 32 oz) con tapas, bolsas, cubiertos, etiquetas", "v": "Done"}, {"k": "c_prep", "en": "All sauces stocked and organized", "es": "Todas las salsas surtidas y organizadas", "v": "Done"}]}, {"en": "Grab & go and dining", "es": "Grab & go y comedor", "items": [{"k": "c_gng", "en": "Grab & go pulled forward and organized; expired items removed; drinks and juices restocked", "es": "Grab & go al frente y organizado; productos vencidos retirados; bebidas y jugos resurtidos", "v": "Done"}, {"k": "c_gng_close", "en": "Grab & go cooler light off", "es": "Luz del refrigerador grab & go apagada", "v": "Done"}, {"k": "c_patio", "en": "Patio: tables wiped, umbrellas closed, floor swept", "es": "Patio: mesas limpias, sombrillas cerradas, piso barrido", "v": "Done"}, {"k": "c_dining", "en": "Inside: tables and chairs wiped; glass, windows and door wiped; floor swept and mopped", "es": "Adentro: mesas y sillas limpias; vidrios, ventanas y puerta limpios; piso barrido y trapeado", "v": "Done"}]}, {"en": "Toast & close out", "es": "Toast y cierre de caja", "items": [{"k": "c_future_orders", "en": "Go through all checks in Toast for upcoming big orders; print them and give them to the kitchen", "es": "Revisa todos los cheques en Toast para ver pedidos grandes próximos; imprímelos y dáselos a la cocina", "v": "Done"}, {"k": "c_closeday", "en": "Run Close Out Day in Toast: no open checks, payments captured, report printed", "es": "Haz Close Out Day en Toast: sin cheques abiertos, pagos capturados, reporte impreso", "v": "Done"}, {"k": "c_drawer", "en": "Drawer counted and closed in Toast; both receipts signed; envelope has date, deposit amount and your name; $150 left in the till", "es": "Caja contada y cerrada en Toast; ambos recibos firmados; sobre con fecha, monto del depósito y tu nombre; $150 en la caja", "v": "Done"}, {"k": "c_discrepancy", "en": "Tell a manager about any drawer difference (or there was none)", "es": "Avisa al gerente de cualquier diferencia en la caja (o no hubo)", "v": "Done"}, {"k": "c_pos", "en": "Counter and tablet screens wiped; tablets off; handhelds charging; nothing personal left under the POS", "es": "Mostrador y pantallas de tabletas limpios; tabletas apagadas; handhelds cargando; nada personal debajo del POS", "v": "Done"}]}, {"en": "Floors & finish", "es": "Pisos y final", "items": [{"k": "c_floors_equip", "en": "Pull out fridges/freezers and sweep, scrub and mop behind and under all equipment and stations", "es": "Saca refrigeradores/congeladores y barre, talla y trapea detrás y debajo de todo el equipo y estaciones", "v": "Done"}, {"k": "c_floors_dining", "en": "Dining area and server stations swept and mopped; floor mat run through dish", "es": "Comedor y estaciones de servicio barridos y trapeados; tapete lavado", "v": "Done"}, {"k": "c_board", "en": "Anything unfinished is written on the board for the opener", "es": "Lo que no se terminó está escrito en el pizarrón para quien abre", "v": "Done"}, {"k": "c_music_off", "en": "Music OFF", "es": "Música APAGADA", "v": "Done"}, {"k": "c_leave_on", "en": "I left the OPEN sign and all menu screens ON", "es": "Dejé el letrero de ABIERTO y todas las pantallas de menú ENCENDIDOS", "v": "Got it – left them on"}]}]};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const P=CFG.key;
+let lang=(store.get(P+"lang")||store.get(CFG.rkey+"lang"))==="es"?"es":"en";
+let loc=null,list=null,checks=new Set();
+const T={
+ en:{other:"Español",lockH:"Enter the store PIN",lockP:"Same PIN as the recipe book. Ask your manager if you don't know it.",open:"Open checklist",bad:"Wrong PIN",wrongStore:"This code is for {s}. Enter the {s} PIN.",
+  store:"Store",change:"Change store",pickP:"Pick your checklist:",opening:"Opening",closing:"Closing",openingT:"Opening checklist",closingT:"Closing checklist",
+  name:"Your name",nameP:"First and last name",of:"of",done:"done",notes:"Notes – anything not done, out of stock or broken",
+  submit:"Submit checklist",left:"{n} left to check",needName:"Type your name first.",sending:"Sending…",netErr:"Couldn't send. Check your Wi-Fi and tap Submit again – your checks are saved.",
+  thanks:"Checklist submitted",thanksP:"Thanks, {n}! Your manager has it.",back:"Back to checklists",home:"← Checklists",tap:"Tap each task as you finish it. You can't submit until every box is checked.",
+  closeWarn:"DO NOT turn off the OPEN sign – it turns off automatically. DO NOT turn off any menu screens – they stay on."},
+ es:{other:"English",lockH:"Escribe el PIN de la tienda",lockP:"El mismo PIN del recetario. Pregunta a tu gerente si no lo sabes.",open:"Abrir lista",bad:"PIN incorrecto",wrongStore:"Este código es de {s}. Escribe el PIN de {s}.",
+  store:"Tienda",change:"Cambiar tienda",pickP:"Escoge tu lista:",opening:"Apertura",closing:"Cierre",openingT:"Lista de apertura",closingT:"Lista de cierre",
+  name:"Tu nombre",nameP:"Nombre y apellido",of:"de",done:"hechas",notes:"Notas – lo que no se hizo, lo que falta o está roto",
+  submit:"Enviar lista",left:"Faltan {n} por marcar",needName:"Escribe tu nombre primero.",sending:"Enviando…",netErr:"No se pudo enviar. Revisa el Wi-Fi y toca Enviar otra vez – tus marcas están guardadas.",
+  thanks:"Lista enviada",thanksP:"¡Gracias, {n}! Tu gerente ya la tiene.",back:"Volver a las listas",home:"← Listas",tap:"Toca cada tarea al terminarla. No puedes enviar hasta marcar todas.",
+  closeWarn:"NO apagues el letrero de ABIERTO – se apaga solo. NO apagues ninguna pantalla de menú – se quedan encendidas."}
+};
+const t=(k,v)=>{let s=T[lang][k];if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
+const params=new URLSearchParams(location.search);
+const wantStore=params.get("s"), wantList=params.get("list");
+const today=()=>new Date().toLocaleDateString("en-CA");
+const skey=()=>P+"state_"+loc+"_"+list+"_"+today();
+
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function storeFor(pin){const hh=await sha("chk|"+String(pin).trim());return STORES.find(s=>s.h===hh)||null}
+
+function show(id){for(const v of ["lockView","pickView","listView","doneView"])$(v).hidden=v!==id;window.scrollTo(0,0)}
+function sizeHdr(){document.documentElement.style.setProperty("--hh",$("hdr").offsetHeight+"px")}
+
+function setLang(l){lang=l;store.set(P+"lang",l);document.documentElement.lang=l;$("langBtn").textContent=t("other");render()}
+function render(){
+  $("lockH").textContent=t("lockH");$("pinBtn").textContent=t("open");
+  const ws=wantStore&&STORES.find(s=>s.id===wantStore);
+  $("lockP").textContent=(ws&&loc&&loc!==ws.id)?t("wrongStore",{s:ws.name}):t("lockP");
+  if(loc){const s=STORES.find(x=>x.id===loc);$("who").innerHTML=(STORES.length>1?`${esc(t("store"))}: <b>${esc(s.name)}</b> · `:"")+`<button class="linkbtn" id="chg" type="button">${esc(t("change"))}</button>`;$("chg").onclick=lockOut;$("who").hidden=false;if(STORES.length<2)$("who").hidden=true}else $("who").hidden=true;
+  $("pickP").textContent=t("pickP");$("goOpen").textContent=t("opening");$("goClose").textContent=t("closing");
+  if(list&&!$("listView").hidden)drawList();
+  if(!$("doneView").hidden){$("doneH").textContent=t("thanks");$("doneBack").textContent=t("back")}
+  sizeHdr();
+}
+function lockOut(){store.del(P+"pin");loc=null;$("pinIn").value="";render();show("lockView");$("pinIn").focus()}
+
+async function tryPin(pin,silent){
+  const s=await storeFor(pin);
+  if(!s){if(!silent)$("pinBad").textContent=t("bad");return false}
+  if(wantStore&&s.id!==wantStore&&STORES.some(x=>x.id===wantStore)){loc=s.id;if(!silent)$("pinBad").textContent=t("wrongStore",{s:STORES.find(x=>x.id===wantStore).name});loc=null;return false}
+  loc=s.id;store.set(P+"pin",pin);$("pinBad").textContent="";
+  render();
+  if(wantList==="open"||wantList==="close")openList(wantList);else show("pickView");
+  return true;
+}
+
+function openList(l){
+  list=l;
+  try{checks=new Set(JSON.parse(store.get(skey())||"[]"))}catch(e){checks=new Set()}
+  history.replaceState(null,"",location.pathname+"?list="+l+(wantStore?"&s="+wantStore:""));
+  show("listView");drawList();
+}
+function allItems(){return LISTS[list].flatMap(s=>s.items)}
+function drawList(){
+  const secs=LISTS[list];
+  let h=`<button class="btn ghost back" type="button" id="toPick">${esc(t("home"))}</button><h2>${esc(t(list==="open"?"openingT":"closingT"))}</h2><p class="hint">${esc(t("tap"))}</p>`;
+  if(list==="close"&&CFG.closeWarn)h+=`<div class="warnbox" role="note">${esc(t("closeWarn"))}</div>`;
+  h+=`<div class="field"><label for="nm">${esc(t("name"))}</label><input id="nm" autocomplete="name" placeholder="${esc(t("nameP"))}" value="${esc(store.get(P+"name")||"")}"></div>`;
+  h+=`<div class="prog"><div class="bar"><i id="barI"></i></div><div class="pt" id="pt"></div></div>`;
+  for(const s of secs){
+    h+=`<h3 class="sec">${esc(s[lang])}</h3>`;
+    for(const it of s.items){const on=checks.has(it.k);h+=`<button type="button" class="item" role="checkbox" aria-checked="${on}" data-k="${it.k}"><span class="box">${on?"✓":""}</span><span class="tx">${esc(it[lang])}</span></button>`}
+  }
+  h+=`<div class="field"><label for="notes">${esc(t("notes"))}</label><textarea id="notes">${esc(store.get(skey()+"_notes")||"")}</textarea></div>`;
+  h+=`<div class="submitrow"><button class="btn" id="sub" type="button">${esc(t("submit"))}</button><div class="err" id="err" aria-live="polite"></div></div>`;
+  $("cl").innerHTML=h;
+  $("toPick").onclick=()=>{history.replaceState(null,"",location.pathname+(wantStore?"?s="+wantStore:""));show("pickView")};
+  $("nm").oninput=e=>store.set(P+"name",e.target.value);
+  $("notes").oninput=e=>store.set(skey()+"_notes",e.target.value);
+  for(const b of $("cl").querySelectorAll(".item"))b.onclick=()=>{
+    const k=b.dataset.k;if(checks.has(k))checks.delete(k);else checks.add(k);
+    const on=checks.has(k);b.setAttribute("aria-checked",on);b.querySelector(".box").textContent=on?"✓":"";b.classList.remove("miss");
+    store.set(skey(),JSON.stringify([...checks]));prog();
+  };
+  $("sub").onclick=submit;prog();
+}
+function prog(){
+  const all=allItems(),n=all.filter(i=>checks.has(i.k)).length,left=all.length-n;
+  $("barI").style.width=(100*n/all.length)+"%";
+  $("pt").textContent=`${n} ${t("of")} ${all.length} ${t("done")}`;
+  $("sub").disabled=left>0;$("err").textContent=left?t("left",{n:left}):"";
+}
+async function submit(){
+  const all=allItems();if(all.some(i=>!checks.has(i.k)))return;
+  const name=$("nm").value.trim();if(!name){$("err").textContent=t("needName");$("nm").focus();return}
+  const body=new URLSearchParams();body.set("name",name);
+  if(STORES.length>1)body.set("location",STORES.find(s=>s.id===loc).name);
+  for(const i of all)body.set(i.k,i.v);
+  const notes=$("notes").value.trim();body.set("notes",(notes?notes+"\n":"")+(lang==="es"?"(Enviado en español)":"")||"");
+  if(!body.get("notes"))body.delete("notes");
+  let idem=store.get(skey()+"_idem");if(!idem){idem="chk"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);store.set(skey()+"_idem",idem)}
+  body.set("_carly_idem",idem);
+  $("sub").disabled=true;$("err").textContent=t("sending");
+  try{
+    let r=null;
+    try{r=await fetch(FORMS[list]+"/submit",{method:"POST",headers:{"Accept":"application/json"},body})}
+    catch(e){await fetch(FORMS[list]+"/submit",{method:"POST",mode:"no-cors",body})}
+    if(r){let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.status==="error")throw new Error("bad")}
+    store.del(skey());store.del(skey()+"_notes");store.del(skey()+"_idem");checks=new Set();
+    $("doneH").textContent=t("thanks");$("doneP").textContent=t("thanksP",{n:name.split(" ")[0]});$("doneBack").textContent=t("back");show("doneView");
+  }catch(e){$("err").textContent=t("netErr");$("sub").disabled=false}
+}
+
+$("langBtn").onclick=()=>setLang(lang==="en"?"es":"en");
+$("lockForm").onsubmit=e=>{e.preventDefault();tryPin($("pinIn").value)};
+$("goOpen").onclick=()=>openList("open");$("goClose").onclick=()=>openList("close");
+$("doneBack").onclick=()=>{history.replaceState(null,"",location.pathname+(wantStore?"?s="+wantStore:""));show("pickView")};
+addEventListener("resize",sizeHdr);
+setLang(lang);
+(async()=>{
+  const saved=store.get(P+"pin")||store.get(CFG.rkey+"pin");
+  if(saved&&await tryPin(saved,true))return;
+  show("lockView");render();
+})();
+
+</script>
+</body></html>
