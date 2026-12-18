@@ -75,7 +75,7 @@ main{padding-block:14px 60px}
 .item.subi{margin:6px 0 0 20px;width:calc(100% - 20px);min-height:50px;padding:10px;background:var(--bg)}
 .sec .stn{font-weight:900}
 .item.miss{border-color:#c62828;box-shadow:0 0 0 2px #c62828}
-.warnbox{border:3px solid #c62828;background:light-dark(#fdecea,#2a1214);border-radius:10px;padding:12px 14px;margin:14px 0;font-weight:900;font-size:17px;line-height:1.35}
+.warnbox{white-space:pre-line;border:3px solid #c62828;background:light-dark(#fdecea,#2a1214);border-radius:10px;padding:12px 14px;margin:14px 0;font-weight:900;font-size:17px;line-height:1.35}
 .err{color:#c62828;font-weight:700;min-height:1.4em;margin-top:8px}
 .done{text-align:center;max-width:520px;margin:10vh auto;display:grid;gap:14px}
 .done .big{font-size:64px;line-height:1}
@@ -101,7 +101,7 @@ main{padding-block:14px 60px}
 <button class="btn" type="submit" id="pinBtn"></button><div class="bad" id="pinBad" aria-live="polite"></div></form></main>
 <main class="wrap" id="pickView" hidden><div class="pick"><p id="pickP" class="hint"></p><button class="btn" id="goOpen" type="button"></button><button class="btn" id="goClose" type="button"></button></div></main>
 <main class="wrap" id="listView" hidden><div class="cl" id="cl"></div></main>
-<p class="hint ver-note" style="text-align:center;margin:0 0 20px">Updated Dec 18, 2026 · 11:50 am</p>
+<p class="hint ver-note" style="text-align:center;margin:0 0 20px">Updated Dec 18, 2026 · 11:55 am</p>
 <main class="wrap" id="doneView" hidden><div class="done"><div class="big" aria-hidden="true">✓</div><h2 id="doneH"></h2><p id="doneP"></p><button class="btn" id="doneBack" type="button"></button></div></main>
 <style>
 :root{--fd:"Montserrat",system-ui,sans-serif;--fb:"Montserrat",system-ui,sans-serif;--lime:#c5d72f;--teal:#3cc0c5;--mag:#e2007a;--org:#f7941d}
@@ -153,14 +153,14 @@ const T={
   name:"Your name",nameP:"First and last name",of:"of",done:"done",notes:"Notes – anything not done, out of stock or broken",
   submit:"Submit checklist",left:"{n} left to check",needName:"Type your name first.",sending:"Sending…",netErr:"Couldn't send. Check your Wi-Fi and tap Submit again – your checks are saved.",
   thanks:"Checklist submitted",thanksP:"Thanks, {n}! Your manager has it.",back:"Back to checklists",home:"← Checklists",tap:"Tap each task as you finish it. You can't submit until every box is checked.",
-  openWarn:"DO NOT turn on the OPEN sign – it turns on automatically. Check that all menu screens and the order ready board are ON.",
+  openWarn:"DO NOT turn on the OPEN sign – it turns on automatically. Check that all menu screens and the order ready board are ON.\n\nREMINDER: ONLY USE 1 CHECK FOR ALL IN-HOUSE LABELING. NAME THE TAB \"LABELS REVEL\" AND USE THE SAME ONE ALL DAY (NOT MULTIPLE CHECKS).",
   closeWarn:"DO NOT turn off the OPEN sign – it turns off automatically. DO NOT turn off any menu screens – they stay on. DO NOT put chairs up on the tables."},
  es:{other:"English",lockH:"Escribe el PIN de la tienda",lockP:"El mismo PIN del recetario. Pregunta a tu gerente si no lo sabes.",open:"Abrir lista",bad:"PIN incorrecto",wrongStore:"Este código es de {s}. Escribe el PIN de {s}.",
   store:"Tienda",change:"Cambiar tienda",pickP:"Escoge tu lista:",opening:"Apertura",closing:"Cierre",openingT:"Lista de apertura",closingT:"Lista de cierre",
   name:"Tu nombre",nameP:"Nombre y apellido",of:"de",done:"hechas",notes:"Notas – lo que no se hizo, lo que falta o está roto",
   submit:"Enviar lista",left:"Faltan {n} por marcar",needName:"Escribe tu nombre primero.",sending:"Enviando…",netErr:"No se pudo enviar. Revisa el Wi-Fi y toca Enviar otra vez – tus marcas están guardadas.",
   thanks:"Lista enviada",thanksP:"¡Gracias, {n}! Tu gerente ya la tiene.",back:"Volver a las listas",home:"← Listas",tap:"Toca cada tarea al terminarla. No puedes enviar hasta marcar todas.",
-  openWarn:"NO enciendas el letrero de ABIERTO – se enciende solo. Revisa que todas las pantallas de menú y el tablero de pedidos listos estén ENCENDIDOS.",
+  openWarn:"NO enciendas el letrero de ABIERTO – se enciende solo. Revisa que todas las pantallas de menú y el tablero de pedidos listos estén ENCENDIDOS.\n\nRECORDATORIO: USA SOLO 1 CHEQUE PARA TODAS LAS ETIQUETAS INTERNAS. NOMBRA EL TAB \"LABELS REVEL\" Y USA EL MISMO TODO EL DÍA (NO VARIOS CHEQUES).",
   closeWarn:"NO apagues el letrero de ABIERTO – se apaga solo. NO apagues ninguna pantalla de menú – se quedan encendidas. NO subas las sillas a las mesas."}
 };
 const t=(k,v)=>{let s=T[lang][k];if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
