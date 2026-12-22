@@ -4,4 +4,4 @@ Bilingual (English/Spanish) recipe book with batch scaling for Revel Kitchen sta
 
 ## Team tools page
 
-`team/` is the front door to every staff tool for Revel Kitchen and Motor Town Pizza. Store PINs open the staff page; owner PINs also open an encrypted owners section.
+Moved to the `siguy37.github.io` repo (Revel) and `motor-town-tools` repo (Motor Town). The pages in `team/` only forward there.
