@@ -14,6 +14,9 @@
  *  2. Run  setup  from the toolbar (pick "setup", press Run, allow access).
  *  3. Deploy > New deployment > Web app.  Execute as: Me.  Who has access: Anyone.
  *     Copy the Web app URL and send it to Claude.
+ *  4. Project Settings > Script Properties: add CLAUDE_KEY = the recipe video task's API key.
+ *     Run  fireClaude  once (allow access), then Deploy > Manage deployments > edit > New version.
+ *     From then on an upload (20 min after the last clip) or an approval starts the job.
  */
 
 // ---- Fill these in -------------------------------------------------------
@@ -117,6 +120,7 @@ function doPost(e) {
     book().getSheetByName('Clips').appendRow([cid, new Date(), site, rid, String(b.recipe_en || ''), String(b.recipe_es || ''),
       Number(b.step_no) || 0, String(b.step_en || '').slice(0, 600), String(b.step_es || '').slice(0, 600),
       String(b.who || '').slice(0, 60), Math.round(size / 1048576 * 10) / 10, String(b.mime || ''), folder.getId(), total, 'new']);
+    scheduleBuild(20);
     return out({ ok: true, done: true, clips: clipCount(site, rid) });
   } finally { lock.releaseLock(); }
 }
@@ -140,7 +144,8 @@ function doGet(e) {
       if (v.state === 'published' || v.state === 'approved') return page('Already approved', v.recipe_en + ' is already approved.');
       if (v.state !== 'draft' || !v.clean_file_id) return page('Nothing to approve', 'There is no draft to approve yet.');
       setCells('Videos', v._row, { state: 'approved', approved_by: String(q.by || 'review email'), updated: new Date(), note: '' });
-      return page('Approved ✔', v.recipe_en + ' is approved. Uploads are now closed for this recipe, and the video goes on the recipe page with the next nightly run.');
+      scheduleBuild(1);
+      return page('Approved ✔', v.recipe_en + ' is approved. Uploads are now closed for this recipe, and the video goes on the recipe page in about 15 minutes.');
     }
     if (LOCKED.indexOf(v.state) >= 0) return page('Already approved', 'This video was already approved, so it can no longer be sent back.');
     if (q.action === 'redo_clear') {
@@ -156,6 +161,36 @@ function doGet(e) {
       : 'Uploads are open again for ' + v.recipe_en + '. The draft will be rebuilt with any new clips.');
   }
   return out({ ok: true, service: 'recipe-videos' });
+}
+
+// ---------- start Claude's video job only when there is work (no nightly polling) ----------
+// Needs the Script Property CLAUDE_KEY (the scheduled task's API key). Without it nothing is
+// started and the weekly safety run picks the work up instead.
+const FIRE_URL = 'https://api.anthropic.com/v1/claude_code/routines/trig_018EzHmre5rpPoi8DXDjoru4/fire';
+
+// Waits `minutes` after the latest upload, so several clips in a row start one build, not many.
+function scheduleBuild(minutes) {
+  try {
+    if (!props().getProperty('CLAUDE_KEY')) return;
+    ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'fireClaude') ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('fireClaude').timeBased().after(minutes * 60000).create();
+  } catch (err) { console.warn('scheduleBuild: ' + err); }
+}
+
+function fireClaude() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'fireClaude') ScriptApp.deleteTrigger(t); });
+  const p = props(), key = p.getProperty('CLAUDE_KEY');
+  if (!key) { Logger.log('No CLAUDE_KEY in Script Properties.'); return; }
+  // At most one run every 15 minutes, so a build that is still going isn't started twice.
+  const wait = 15 * 60000 - (Date.now() - Number(p.getProperty('LAST_FIRE') || 0));
+  if (wait > 0) { ScriptApp.newTrigger('fireClaude').timeBased().after(wait + 60000).create(); return; }
+  const r = UrlFetchApp.fetch(FIRE_URL, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({ text: 'Started by a recipe video upload or approval.' })
+  });
+  if (r.getResponseCode() === 200) { p.setProperty('LAST_FIRE', String(Date.now())); Logger.log('Started.'); }
+  else Logger.log('Could not start (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 300));
 }
 
 function page(title, msg) {
